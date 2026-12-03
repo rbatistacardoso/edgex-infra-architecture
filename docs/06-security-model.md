@@ -13,7 +13,7 @@ Therefore, the default production profile uses EdgeX `no-secty` **strictly condi
 ### Mandatory Guardrails (Non-Negotiable)
 
 1. **Dual-Homed Host Isolation (No IT↔OT Bridging):**
-   - Because there is no separate DMZ, the gateway touches both IT and OT networks. Keep OS IP forwarding **strictly disabled** (`net.ipv4.ip_forward = 0`, `net.ipv6.conf.all.forwarding = 0`) so the host never routes packets between the IT and OT NICs.
+   - Because Docker requires IP forwarding (`net.ipv4.ip_forward = 1`) for container bridge networking, enforce IT↔OT isolation at the host firewall (`iptables` `DOCKER-USER` and `FORWARD` chains, or `nftables`) by dropping forwarded traffic between the OT field NIC and the IT uplink NIC.
    - Bind host management services (such as SSH) strictly to the **IT/management interface**—never listen on the OT field NIC.
    - Restrict SSH and `docker` group membership to authorized deploy/admin accounts only.
 2. **Zero External Host Ports (CI-Enforced):**
