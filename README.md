@@ -1,6 +1,14 @@
 # EdgeX Foundry v4 Infrastructure Architecture
 
-Architecture documentation for deploying and operating an EdgeX Foundry v4 fleet across industrial Linux IPCs.
+Architecture documentation for deploying and operating an EdgeX Foundry v4 fleet across dual-homed industrial IoT gateways.
+
+## Repositories
+
+| Repository | Role | GitHub |
+| :--- | :--- | :--- |
+| **edgex-infra-architecture** | Architecture guides & ADRs (this hub) | https://github.com/rbatistacardoso/edgex-infra-architecture |
+| **edgex-platform** | Custom connectors (`device-ethernetip`, `device-ascii-stream`), `edgex-config-sync`, profiles, and simulators | https://github.com/rbatistacardoso/edgex-platform |
+| **edgex-fleet-config** | Production `compose.yaml`, rollout rings, Ansible playbooks, and site device configs | https://github.com/rbatistacardoso/edgex-fleet-config |
 
 ## Core Architectural Principles
 
