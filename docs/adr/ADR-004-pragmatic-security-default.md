@@ -5,24 +5,25 @@
 
 ## Context
 
-Full EdgeX v4 secure mode introduces OpenBao (secret store), an API Gateway proxy, JWT management, and dedicated service identities (including for `edgex-config-sync`). On dedicated, single-purpose industrial IPCs where no EdgeX API is exposed externally, this adds significant operational complexity for limited incremental protection.
+Full EdgeX v4 secure mode introduces OpenBao (secret store), an API Gateway proxy, JWT management, and dedicated service identities (including for `edgex-config-sync`). On dedicated, single-purpose dual-homed IoT gateways where no EdgeX API is exposed externally, this adds significant operational complexity for limited incremental protection.
 
 ## Decision
 
-Default to EdgeX **`no-secty`** mode on single-purpose OT IPCs **only under strict isolation guardrails**:
+Default to EdgeX **`no-secty`** mode on single-purpose dual-homed IoT gateways **only under strict isolation guardrails**:
 
-1. Every `ports:` binding in `edgex-fleet-config/compose.yaml` must bind strictly to `127.0.0.1:` (or publish no ports), enforced by an automated CI lint check (since Docker bypasses `ufw`/`firewalld`).
-2. PostgreSQL and the internal EdgeX message bus stay strictly on the internal Docker network.
-3. Outbound telemetry to the central MQTT broker uses TLS/mTLS with Vault-managed client certificates (`0600`).
-4. `lab-canary` always runs the exact same security mode as production.
+1. Keep OS IP forwarding disabled (`net.ipv4.ip_forward = 0`, `net.ipv6.conf.all.forwarding = 0`) so the dual-homed host never bridges IT and OT networks, and bind SSH strictly to the IT interface.
+2. Every `ports:` entry in `edgex-fleet-config/compose.yaml` must bind strictly to `127.0.0.1:` (or publish no ports), enforced by an automated CI lint check (since Docker bypasses `ufw`/`firewalld` and a `0.0.0.0` binding would expose EdgeX to both IT and OT networks).
+3. Local PostgreSQL and the internal EdgeX message bus stay strictly on the internal Docker network.
+4. Outbound exports to the external MQTT broker and external PostgreSQL / TimescaleDB use TLS/mTLS with Vault-managed certificates/credentials (`0600`).
+5. `lab-canary` always runs the exact same security mode as production.
 
-Switch to full EdgeX v4 secure mode (OpenBao + proxy + JWTs) immediately if **any** upgrade trigger applies: remote API/UI access, shared multi-user IPCs, upstream write commands to field devices (e.g., Modbus writes), or an IEC 62443 / auditor mandate.
+Switch to full EdgeX v4 secure mode (OpenBao + proxy + JWTs) immediately if **any** upgrade trigger applies: remote API/UI access, shared multi-user gateways, upstream write commands to field devices (e.g., Modbus writes), or an IEC 62443 / auditor mandate.
 
 ## Alternatives Considered
 
-1. **Full OpenBao secure mode from day one:** Rejected as default due to operational overhead (secret-store lifecycle, proxy routing, sync-job JWTs) when IPCs are single-purpose and network-isolated.
+1. **Full OpenBao secure mode from day one:** Rejected as default due to operational overhead (secret-store lifecycle, proxy routing, sync-job JWTs) when gateways are single-purpose and network-isolated.
 
 ## Consequences
 
-- **Positive:** Dramatically simpler edge stack, faster troubleshooting, and fewer failure modes while keeping external telemetry encrypted via mTLS.
-- **Negative / Mitigations:** Anyone with local host `root` or `docker` group access—or network reachability to an accidentally exposed port—can call EdgeX APIs unauthenticated. The CI `ports:` lint rule and strict host access control are therefore mandatory, not optional.
+- **Positive:** Dramatically simpler edge stack, faster troubleshooting, and fewer failure modes while keeping external telemetry encrypted via TLS/mTLS.
+- **Negative / Mitigations:** Anyone with local host `root` or `docker` group access—or network reachability to an accidentally exposed port—can call EdgeX APIs unauthenticated. The CI `ports:` lint rule, `ip_forward = 0`, and strict host access control are therefore mandatory, not optional.

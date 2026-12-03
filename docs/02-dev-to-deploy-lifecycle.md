@@ -85,7 +85,7 @@ docker compose -f compose.dev.yaml up --build
 Once the custom service and any new device profiles are tested and merged in `edgex-platform`:
 
 1. A maintainer tags a SemVer release (e.g., `v1.2.0`).
-2. CI builds **only your custom images** and pushes them to your container registry (or OT DMZ mirror):
+2. CI builds **only your custom images** and pushes them to your container registry:
    - `registry.local/edgex/device-myproto:1.2.0`
    - `registry.local/edgex/edgex-config-sync:1.2.0` (which bundles the updated `profiles/` directory)
 3. **Nothing is deployed.** `edgex-platform` CI never connects to any plant IPC.
@@ -94,7 +94,7 @@ Once the custom service and any new device profiles are tested and merged in `ed
 
 ## Stage 3: Production Assembly & Staged Promotion (`edgex-fleet-config`)
 
-`edgex-fleet-config/compose.yaml` defines the complete production IPC stack—combining all official EdgeX v4 images (`postgres`, `eclipse-mosquitto`, `core-keeper`, `core-metadata`, `core-data`, `device-modbus`, `app-mqtt-export`, etc.) with your custom images, parameterized by rollout-ring variables.
+`edgex-fleet-config/compose.yaml` defines the complete production IoT gateway stack—combining all official EdgeX v4 images (local `postgres` for metadata and Store-and-Forward, `eclipse-mosquitto`, `core-keeper`, `core-metadata`, `core-data`, `device-modbus`, `app-mqtt-export`, etc.) with your custom images (such as custom device services, `edgex-config-sync`, and any TimescaleDB export service), parameterized by rollout-ring variables.
 
 ### Illustrative `group_vars/canary.yml`
 
@@ -107,7 +107,7 @@ config_sync_version: "1.2.0"
 ### Promotion Workflow
 
 1. **Canary:** Bump `device_myproto_version` / `config_sync_version` in `group_vars/canary.yml` and run Ansible targeting `lab-canary` (which runs the **exact same** `compose.yaml` and security mode as production).
-2. **Verify:** Confirm `edgex-config-sync` exits `0`, devices register in `core-metadata`, and readings reach the central MQTT broker.
+2. **Verify:** Confirm `edgex-config-sync` exits `0`, devices register in `core-metadata`, and readings reach both the external MQTT broker and the external PostgreSQL / TimescaleDB database.
 3. **Wave Rollout:** Open a PR promoting the exact same verified tags to `group_vars/wave1.yml`, deploy with health gates, and finally promote to `group_vars/wave2.yml`.
 
 ---

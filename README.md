@@ -31,9 +31,9 @@ flowchart LR
         DevCompose["compose.dev.yaml (Local Test)"]
     end
 
-    subgraph Registry["Container Registry (OT DMZ Mirror)"]
+    subgraph Registry["Container Registry"]
         CustomImg["device-myproto:1.2.0<br/>edgex-config-sync:1.2.0"]
-        UpstreamImg["Official EdgeX v4 Images<br/>Postgres / Mosquitto"]
+        UpstreamImg["Official EdgeX v4 Images<br/>Local Postgres / Mosquitto"]
     end
 
     subgraph Fleet["edgex-fleet-config (Deployment)"]
@@ -43,9 +43,14 @@ flowchart LR
         Ansible["Ansible Playbooks"]
     end
 
-    subgraph Plant["Plant Linux IPCs (Docker Engine)"]
-        Canary["lab-canary IPC"]
-        ProdIPCs["Wave 1 & Wave 2 IPCs"]
+    subgraph Plant["Dual-Homed IoT Gateways (Docker Engine)"]
+        Canary["lab-canary Gateway"]
+        ProdIPCs["Wave 1 & Wave 2 Gateways"]
+    end
+
+    subgraph External["External Destinations"]
+        MQTT["External MQTT Broker"]
+        Timescale["External PostgreSQL / TimescaleDB"]
     end
 
     Code --> CustomImg
@@ -58,6 +63,10 @@ flowchart LR
     ProdCompose --> Ansible
     Ansible -->|"serial: 1 + health gate"| Canary
     Ansible -->|"promoted tags"| ProdIPCs
+    Canary --> MQTT
+    Canary --> Timescale
+    ProdIPCs --> MQTT
+    ProdIPCs --> Timescale
 ```
 
 ---
@@ -70,10 +79,10 @@ flowchart LR
 | :--- | :--- |
 | [01 — Repository Structure](docs/01-repository-structure.md) | The 2-repo split (`edgex-platform` vs. `edgex-fleet-config`), directory layouts, and strict ownership boundaries. |
 | [02 — Dev-to-Deploy Lifecycle](docs/02-dev-to-deploy-lifecycle.md) | How developers test custom device services locally alongside official EdgeX containers and promote releases to production. |
-| [03 — Fleet Deployment](docs/03-fleet-deployment.md) | Docker Compose + Ansible rollout rings, anti-snowflake rules, health gates, OT registry mirrors, and `ansible-pull` fallback. |
-| [04 — Config & Metadata Reconciliation](docs/04-config-reconciliation.md) | Why PostgreSQL cannot be wiped in production and how `edgex-config-sync` idempotently reconciles profiles and devices. |
-| [05 — Data Flow & MQTT Resilience](docs/05-data-flow-and-mqtt.md) | Hierarchical MQTT topic namespacing, Store-and-Forward buffering in PostgreSQL, and disk-protection limits. |
-| [06 — Security Model](docs/06-security-model.md) | Pragmatic `no-secty` + CI-enforced localhost binding + outbound mTLS default, and explicit triggers for full OpenBao secure mode. |
+| [03 — Fleet Deployment](docs/03-fleet-deployment.md) | Docker Compose + Ansible rollout rings for dual-homed IoT gateways (no DMZ), anti-snowflake rules, health gates, and fallbacks. |
+| [04 — Config & Metadata Reconciliation](docs/04-config-reconciliation.md) | Why local PostgreSQL cannot be wiped in production and how `edgex-config-sync` idempotently reconciles profiles and devices. |
+| [05 — Data Flow & Exports](docs/05-data-flow-and-mqtt.md) | Dual-homed data flow to external MQTT and PostgreSQL/TimescaleDB, hierarchical MQTT topics, local Store-and-Forward, and disk limits. |
+| [06 — Security Model](docs/06-security-model.md) | Pragmatic `no-secty` + dual-homed host isolation + CI-enforced localhost binding + outbound TLS/mTLS, and OpenBao upgrade triggers. |
 
 ### Architecture Decision Records (ADRs)
 

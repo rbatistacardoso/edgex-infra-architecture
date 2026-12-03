@@ -23,7 +23,7 @@ Contains **only** code and definitions authored by your team, plus a local devel
 edgex-platform/
 ├── device-services/
 │   └── device-myproto/              # Custom device service source + Dockerfile
-├── app-services/                    # (Optional) custom application services
+├── app-services/                    # Custom app/export services (e.g., TimescaleDB exporter)
 ├── config-sync/
 │   ├── Dockerfile                   # Packages sync script + reusable profiles/
 │   ├── sync.py (or Go binary)       # Idempotent core-metadata reconciler
@@ -52,7 +52,7 @@ edgex-fleet-config/
 │   └── playbooks/
 │       └── deploy.yml               # Renders config, deploys compose, runs health gates
 ├── group_vars/
-│   ├── all.yml                      # Shared fleet defaults (e.g., broker address, retention limits)
+│   ├── all.yml                      # Shared defaults (MQTT broker, external TimescaleDB, retention limits)
 │   ├── canary.yml                   # Pinned image tags for lab-canary
 │   ├── wave1.yml                    # Pinned image tags for wave 1 IPCs
 │   └── wave2.yml                    # Pinned image tags for wave 2 IPCs

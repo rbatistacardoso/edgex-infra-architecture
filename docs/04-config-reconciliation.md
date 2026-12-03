@@ -7,10 +7,10 @@ Managing EdgeX device profiles and device definitions in production requires acc
 ## The EdgeX v4 Persistence Constraint
 
 In EdgeX v4:
-1. **`core-metadata` stores profiles and devices in PostgreSQL.** Static YAML files (`profiles/` and `devices.yaml`) are only read as initial seed data when the database is empty. Subsequent edits to YAML files on disk are ignored on container restart.
-2. **Wiping PostgreSQL is strictly forbidden in production.** In EdgeX v4, `core-keeper` configuration state and `app-mqtt-export`'s **Store-and-Forward retry queue** live in PostgreSQL. Running a DB reset (`make reset` style) on a plant IPC destroys unsent buffered telemetry.
+1. **`core-metadata` stores profiles and devices in the gateway's local PostgreSQL instance.** Static YAML files (`profiles/` and `devices.yaml`) are only read as initial seed data when the database is empty. Subsequent edits to YAML files on disk are ignored on container restart.
+2. **Wiping local PostgreSQL is strictly forbidden in production.** In EdgeX v4, `core-keeper` configuration state and the **Store-and-Forward retry queues** for outbound exporters (`app-mqtt-export` and the external TimescaleDB exporter) live in local PostgreSQL. Running a DB reset (`make reset` style) on a plant gateway destroys unsent buffered telemetry. (Note: this local PostgreSQL is strictly for EdgeX internal state/buffering and is separate from the external central PostgreSQL / TimescaleDB database.)
 
-Therefore, **PostgreSQL is the runtime source of truth**, and every deployment must idempotently reconcile Git state into `core-metadata` via its REST API.
+Therefore, **local PostgreSQL is the runtime source of truth**, and every deployment must idempotently reconcile Git state into `core-metadata` via its REST API.
 
 ---
 

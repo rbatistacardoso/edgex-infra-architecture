@@ -5,7 +5,7 @@
 
 ## Context
 
-In EdgeX v4, `core-metadata` persists device profiles and devices in PostgreSQL, and `app-mqtt-export` stores its Store-and-Forward retry queue in the same PostgreSQL database. Static YAML files are only used to seed an empty database, and wiping PostgreSQL in production destroys unsent buffered telemetry.
+In EdgeX v4, `core-metadata` persists device profiles and devices in the gateway's **local PostgreSQL** instance, and outbound exporters (`app-mqtt-export` and the external TimescaleDB exporter) store their Store-and-Forward retry queues in the same local PostgreSQL database. Static YAML files are only used to seed an empty database, and wiping local PostgreSQL in production destroys unsent buffered telemetry.
 
 ## Decision
 
